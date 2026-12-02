@@ -299,9 +299,13 @@
 
   /* ---------- Sheet music rendering ---------- */
   const SP = 10;            // staff space
-  const STAFF_TOP = 80;     // y of top staff line (room for high ledger lines)
-  const ROW_H = 215;
-  const W = 900, CLEF_W = 78, MARGIN = 10;
+  const STAFF_TOP = 60;     // y of top staff line (room for high ledger lines)
+  const ROW_H = 212;
+  const CLEF_W = 78, MARGIN = 10;
+  // On phones the sheet is drawn narrower (fewer bars per row) so the text stays readable.
+  const phone = window.matchMedia ? window.matchMedia("(max-width: 640px)") : { matches: false };
+  const sheetW = () => (phone.matches ? 460 : 900);
+  const beatW = () => (phone.matches ? 44 : 50);
 
   const stepOf = (pitch) => {
     // diatonic steps above E4 (bottom staff line)
@@ -314,9 +318,10 @@
 
   function layoutRows(song) {
     const bpb = song.beatsPerBar;
-    const mw = bpb * 50;
+    const minMw = bpb * beatW();
     const nBars = Math.ceil((song.totalBeats + pickupOffset(song)) / bpb - 1e-9);
-    const perRow = Math.max(1, Math.floor((W - CLEF_W - MARGIN) / mw));
+    const perRow = Math.max(1, Math.floor((sheetW() - CLEF_W - MARGIN) / minMw));
+    const mw = (sheetW() - CLEF_W - MARGIN) / perRow; // stretch bars to fill the row
     const rows = [];
     for (let m = 0; m < nBars; m += perRow) rows.push([m, Math.min(nBars, m + perRow)]);
     return { rows, mw, perRow };
@@ -325,7 +330,7 @@
   function restSvg(n, i, x, bottomY) {
     const midY = STAFF_TOP + 2 * SP;
     let g = `<g class="n" data-i="${i}">`;
-    g += `<rect class="hl" x="${x - 18}" y="${STAFF_TOP - 22}" width="36" height="${bottomY - STAFF_TOP + 112}" rx="6"/>`;
+    g += `<rect class="hl" x="${x - 18}" y="${STAFF_TOP - 22}" width="36" height="${bottomY - STAFF_TOP + 130}" rx="6"/>`;
     g += `<g class="glyph">`;
     if (n.beats >= 4) g += `<rect class="head" x="${x - 8}" y="${STAFF_TOP + SP}" width="16" height="5"/>`;       // whole rest hangs
     else if (n.beats >= 2) g += `<rect class="head" x="${x - 8}" y="${midY - 5}" width="16" height="5"/>`;        // half rest sits
@@ -334,7 +339,7 @@
     return { svg: g, y: midY };
   }
 
-  function noteSvg(n, i, x, bottomY) {
+  function noteSvg(n, i, x, bottomY, tabDy = 0) {
     if (n.rest) return restSvg(n, i, x, bottomY);
     // Harmonica music is conventionally written an octave below where it sounds (treble clef "8").
     const pitch = nameOf(n.midi - 12, FLAT_KEYS.has(song.harp));
@@ -342,7 +347,7 @@
     const step = stepOf(pitch);
     const y = bottomY - step * (SP / 2);
     let g = `<g class="n" data-i="${i}">`;
-    g += `<rect class="hl" x="${x - 18}" y="${STAFF_TOP - 22}" width="36" height="${bottomY - STAFF_TOP + 112}" rx="6"/>`;
+    g += `<rect class="hl" x="${x - 18}" y="${STAFF_TOP - 22}" width="36" height="${bottomY - STAFF_TOP + 130}" rx="6"/>`;
     g += `<g class="glyph">`;
     // ledger lines
     for (let s = -2; s >= step; s -= 2) { const ly = bottomY - s * (SP / 2); g += `<line class="ledger" x1="${x - 11}" x2="${x + 11}" y1="${ly}" y2="${ly}"/>`; }
@@ -369,11 +374,11 @@
     }
     g += `</g>`;
     g += n.cont
-      ? `<text class="tab nope" x="${x}" y="${bottomY + 80}">⁀</text>` // tied: hold, don't re-attack
+      ? `<text class="tab nope" x="${x}" y="${bottomY + 80 + tabDy}">⁀</text>` // tied: hold, don't re-attack
       : n.ok
-        ? `<text class="tab ${n.dir}" x="${x}" y="${bottomY + 80}">${n.hole}${ARROW[n.dir]}</text>` +
-          (n.bend ? `<ellipse class="bendring ${n.dir}" cx="${x}" cy="${bottomY + 74}" rx="19" ry="14"/>` : "") // circled = bent
-        : `<text class="tab nope" x="${x}" y="${bottomY + 80}">✗</text>`;
+        ? `<text class="tab ${n.dir}" x="${x}" y="${bottomY + 80 + tabDy}">${n.hole}${ARROW[n.dir]}</text>` +
+          (n.bend ? `<ellipse class="bendring ${n.dir}" cx="${x}" cy="${bottomY + 74 + tabDy}" rx="19" ry="14"/>` : "") // circled = bent
+        : `<text class="tab nope" x="${x}" y="${bottomY + 80 + tabDy}">✗</text>`;
     g += `</g>`;
     return { svg: g, y };
   }
@@ -383,7 +388,7 @@
     const { rows, mw } = layoutRows(song);
     const off = pickupOffset(song);
     const bottomY = STAFF_TOP + 4 * SP;
-    let svg = `<svg viewBox="0 0 ${W} ${rows.length * ROW_H}" role="img" aria-label="Sheet music for ${song.title}">`;
+    let svg = `<svg viewBox="0 0 ${sheetW()} ${rows.length * ROW_H}" role="img" aria-label="Sheet music for ${song.title}">`;
     rows.forEach(([m0, m1], r) => {
       const oy = r * ROW_H;
       svg += `<g transform="translate(0 ${oy})">`;
@@ -406,13 +411,17 @@
       }
       svg += `<text class="ts" x="${x0 + 21}" y="${bottomY + 32}" font-size="13" font-weight="700" font-family="Georgia, serif" text-anchor="middle">8</text>`;
       const pos = {};
+      let lastTabX = -999, lastDy = 0; // stagger tab numbers that would overlap
       song.parsed.forEach((n, i) => {
         const st = n.start + off;
         const m = Math.floor(st / bpb + 1e-9);
         if (m < m0 || m >= m1) return;
         const mx = CLEF_W + (m - m0) * mw;
         const x = mx + 28 + ((st - m * bpb) / bpb) * (mw - 40);
-        const r = noteSvg(n, i, x, bottomY);
+        const close = !n.rest && x - lastTabX < 24;
+        const dy = close ? (lastDy ? 0 : 20) : 0;
+        if (!n.rest) { lastTabX = x; lastDy = dy; }
+        const r = noteSvg(n, i, x, bottomY, dy);
         pos[i] = { x, y: r.y };
         svg += r.svg;
         // tie arc back to the previous note when both are on this row
@@ -627,6 +636,11 @@
     bendBtn.addEventListener("contextmenu", (e) => e.preventDefault()); // no long-press menu on phones
     bendBtn.addEventListener("click", (e) => { if (e.detail === 0) setBend(!bendToggle); }); // keyboard (Enter/Space)
     selectSong("");
+    // Re-draw the sheet when the screen crosses the phone breakpoint (e.g. rotating the phone).
+    if (phone.addEventListener) phone.addEventListener("change", () => { if (song) restart(); });
+    // Open a song straight from the address bar, e.g. .../#silent-night
+    const hashId = typeof location !== "undefined" ? decodeURIComponent((location.hash || "").slice(1)) : "";
+    if (hashId && songs.some((s) => s.id === hashId)) { sel.value = hashId; selectSong(hashId); }
   }
   init();
 })();

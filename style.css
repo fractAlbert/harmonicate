@@ -133,15 +133,6 @@ select {
 .hint { color: var(--muted); font-size: 13px; text-align: center; margin: 6px 0 0; }
 kbd { background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; font-size: 12px; }
 
-@media (max-width: 560px) {
-  .pad { padding: 6px 0; border-radius: 7px; }
-  .pad .arrow { font-size: 16px; }
-  .pad .nm { font-size: 9px; }
-  .hole-col { padding: 0 1px; }
-  .holes { padding: 0 5%; }
-  select { min-width: 150px; }
-}
-
 /* ---- Bends ---- */
 .bendbar { display: flex; align-items: center; gap: 10px; justify-content: center; margin-bottom: 8px; flex-wrap: wrap; }
 .bendbar .hint { margin: 0; }
@@ -157,3 +148,40 @@ kbd { background: var(--bg); border: 1px solid var(--line); border-radius: 4px; 
 .sheet .bendring { fill: none; stroke-width: 1.5; }
 .sheet .bendring.blow { stroke: var(--blow); }
 .sheet .bendring.draw { stroke: var(--draw); }
+
+/* ---- Phones: music scrolls above; note buttons live in a bar fixed to the bottom ---- */
+@media (max-width: 640px) {
+  body { padding: 0 10px 200px; }
+  .top { padding: 10px 0 2px; }
+  h1 { font-size: 22px; }
+  .sub { font-size: 13px; }
+  .card { padding: 12px; margin-top: 10px; border-radius: 12px; }
+
+  .controls { gap: 10px 12px; }
+  .controls label { flex: 1 1 140px; }
+  .controls select, #key { width: 100%; min-width: 0; }
+  #modeWrap { flex: 1 1 100%; width: 100%; display: flex; }
+  #modeWrap label { flex: 1; text-align: center; justify-content: center; }
+  .practice-head h2 { font-size: 17px; }
+
+  /* the dock */
+  .harp {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+    max-width: none; margin: 0; border-radius: 16px 16px 0 0; border-bottom: 0;
+    padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+    display: flex; gap: 6px; align-items: stretch;
+    box-shadow: 0 -6px 18px rgba(0, 0, 0, .14);
+  }
+  .harmonica, .harp .hint, .bendbar .hint { display: none; }   /* no picture, no long hints on a phone */
+  .bendbar { margin: 0; flex: 0 0 auto; display: flex; }       /* Bend sits at the left edge */
+  #bend {
+    width: 44px; height: 100%; padding: 0 2px; font-size: 13px; line-height: 1.15;
+    display: flex; align-items: center; justify-content: center; text-align: center;
+  }
+  .holes { flex: 1; min-width: 0; padding: 0; grid-template-columns: repeat(10, minmax(0, 1fr)); }
+  .hole-col { padding: 0 1.5px; gap: 5px; }
+  .pad { max-width: none; min-height: 60px; padding: 5px 0; border-radius: 8px; }
+  .pad .arrow { font-size: 17px; }
+  .pad .nm { font-size: 9px; margin-top: 1px; }
+  .pad::before { font-size: 6.2vw; -webkit-text-stroke: 1.5px #8a8a8a; }
+}
