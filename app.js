@@ -176,8 +176,8 @@
     if (!voices[h + "blow"] && !voices[h + "draw"]) slotEls[h].classList.remove("on");
   }
   // Bend mode: the Bend button (latched) or holding Shift lowers bendable pads by a half step.
-  let bendToggle = false, shiftDown = false;
-  const bendActive = () => bendToggle || shiftDown;
+  let bendToggle = false, shiftDown = false, bendHeld = false;
+  const bendActive = () => bendToggle || shiftDown || bendHeld;
   function refreshPads() {
     for (let h = 1; h <= 10; h++)
       for (const dir of ["blow", "draw"]) {
@@ -189,9 +189,10 @@
       }
     $("bend").classList.toggle("on", bendActive());
   }
-  function setBend(t, s) {
+  function setBend(t, s, h) {
     if (t !== undefined) bendToggle = t;
     if (s !== undefined) shiftDown = s;
+    if (h !== undefined) bendHeld = h;
     refreshPads();
   }
 
@@ -608,7 +609,23 @@
     $("tempo").addEventListener("input", () => ($("tempoOut").textContent = $("tempo").value));
     $("listen").addEventListener("click", listen);
     $("restart").addEventListener("click", restart);
-    $("bend").addEventListener("click", () => setBend(!bendToggle));
+    // Bend button: HOLD it (another finger plays notes) for a momentary bend; a quick TAP latches it.
+    const bendBtn = $("bend");
+    let bendDownAt = 0;
+    bendBtn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      try { bendBtn.setPointerCapture(e.pointerId); } catch (_) { /* not supported: fine */ }
+      bendDownAt = performance.now();
+      setBend(undefined, undefined, true);
+    });
+    const bendUp = (e) => {
+      const tap = e.type === "pointerup" && performance.now() - bendDownAt < 250;
+      setBend(tap ? !bendToggle : undefined, undefined, false);
+    };
+    bendBtn.addEventListener("pointerup", bendUp);
+    bendBtn.addEventListener("pointercancel", bendUp);
+    bendBtn.addEventListener("contextmenu", (e) => e.preventDefault()); // no long-press menu on phones
+    bendBtn.addEventListener("click", (e) => { if (e.detail === 0) setBend(!bendToggle); }); // keyboard (Enter/Space)
     selectSong("");
   }
   init();
