@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Harmonicate – Learn Harmonica Songs</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <h1>Harmonicate</h1>
+    <p class="sub">10-hole diatonic harmonica in C &middot; <span class="blow">&uarr; blow</span> &middot; <span class="draw">&darr; draw</span></p>
+  </header>
+
+  <section class="controls card">
+    <label>Song
+      <select id="song"></select>
+    </label>
+
+    <label>Harmonica key
+      <select id="key"></select>
+    </label>
+
+    <div id="modeWrap" class="seg" role="radiogroup" aria-label="Practice mode">
+      <input type="radio" name="mode" id="m-learn" value="learn" checked><label for="m-learn">Learn</label>
+      <input type="radio" name="mode" id="m-mem" value="memorize"><label for="m-mem">Memorize</label>
+    </div>
+
+    <label id="hideWrap">Hide
+      <select id="hide">
+        <option value="tab">Harmonica notation</option>
+        <option value="sheet">Sheet music</option>
+        <option value="both">Both</option>
+      </select>
+    </label>
+
+    <label id="tempoWrap">Tempo <output id="tempoOut">100</output>
+      <input type="range" id="tempo" min="40" max="160" value="100">
+    </label>
+
+    <div class="btns">
+      <button id="listen" type="button">&#9654; Listen</button>
+      <button id="restart" type="button">&#8635; Restart</button>
+    </div>
+  </section>
+
+  <section id="practice" class="card" hidden>
+    <div class="practice-head">
+      <h2 id="songTitle"></h2>
+      <div class="stats"><span id="status">Play the highlighted note.</span> <span id="mistakes"></span></div>
+    </div>
+    <div class="progress"><div id="bar"></div></div>
+    <div id="sheet" class="sheet"></div>
+  </section>
+
+  <section class="harp card">
+    <div class="bendbar">
+      <button id="bend" type="button" aria-pressed="false" title="Lower bendable notes by a half step (or hold Shift)">&#9837; Bend</button>
+      <span class="hint">Latch it, or hold <kbd>Shift</kbd>, to play half-step bends (draw 1–6, blow 7–10).</span>
+    </div>
+    <div id="buttons" class="holes"></div>
+    <div id="harmonica" class="harmonica"></div>
+    <p class="hint">Click and hold a button to play. Keyboard: <kbd>1</kbd>–<kbd>0</kbd> blow, <kbd>Q</kbd>–<kbd>P</kbd> draw.</p>
+  </section>
+
+  <script src="songs.js"></script>
+  <!-- Optional, git-ignored file with copyrighted songs. Missing on GitHub Pages: that is expected. -->
+  <script src="songs.private.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
